@@ -161,7 +161,7 @@ potholes.
 
 ## Changelog
 
-### Unreleased
+### v0.3.70 (2026-12-03)
 
 - **Fix: the tweak did not show up in Sileo on standard rootless Dopamine** (#20). Every
   build since 0.1-dev.38 was labelled for RootHide only, so standard rootless jailbreaks
