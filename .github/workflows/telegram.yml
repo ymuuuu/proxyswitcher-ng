@@ -39,10 +39,16 @@ jobs:
             export BODY URL
           fi
 
-          # Download button points at the .deb when the release has one,
-          # else the first asset, else the button is dropped entirely.
+          # Download button points at the .deb when the release has exactly
+          # one, else the only asset. With several .debs (one per jailbreak
+          # type) or several assets, any single file would be wrong for some
+          # readers, so the button is dropped and the post links the release
+          # page, which explains which file to pick.
           ASSET_URL="$(gh release view "$TAG" -R "$REPO" --json assets --jq \
-            '([.assets[] | select(.name | endswith(".deb"))] + .assets)[0].url // empty' \
+            '[.assets[] | select(.name | endswith(".deb"))] as $d
+             | if ($d | length) == 1 then $d[0].url
+               elif ($d | length) == 0 and (.assets | length) == 1 then .assets[0].url
+               else empty end' \
             2>/dev/null || true)"
           export ASSET_URL
 
