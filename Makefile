@@ -1,21 +1,29 @@
 export THEOS_PACKAGE_SCHEME = rootless
 
-# The dpkg architecture tag for the built package. This must be set here, not
-# only in ./control: theos evaluates $(THEOS_PROJECT_DIR)/control before
-# THEOS_PROJECT_DIR is populated, so the wildcard misses, the Architecture
-# field in control is never read, and the package falls back to
-# iphoneos-arm64. `override` is what survives package.mk clearing the variable.
+# The dpkg architecture tag names the jailbreak's package flavour, not the CPU:
 #
-# It matters because a rootless jailbreak on A12+ is iphoneos-arm64e: with the
-# arm64 tag, `dpkg -i` refuses the package outright, and --force-architecture
-# leaves an unsatisfiable preferenceloader:iphoneos-arm64 dependency that
-# blocks apt entirely until it is removed by hand. Sileo hides this with its
-# own arch patcher, which is why it went unnoticed until a manual install.
+#   iphoneos-arm64   standard rootless (Dopamine, palera1n), on every device,
+#                    A12+ included
+#   iphoneos-arm64e  RootHide
+#
+# dpkg and Sileo only offer a package whose tag matches the jailbreak's
+# `dpkg --print-architecture`, so CI builds the same payload twice, once per
+# tag, and the Sileo repo carries both. Each jailbreak sees only its own.
+# Issue #20: tagging every build arm64e hid the tweak from standard Dopamine.
+#
+# Pick the tag with PSN_PACKAGE_ARCH on the make command line. The default is
+# RootHide, which is what the test devices run.
+#
+# It must be set here, not only in ./control: theos evaluates
+# $(THEOS_PROJECT_DIR)/control before THEOS_PROJECT_DIR is populated, so the
+# Architecture field in control is never read. `override` is what survives
+# package.mk clearing the variable.
 #
 # This is packaging metadata only. It does not change what is compiled: the
 # daemon stays arm64-only (see proxyswitcherd/Makefile) and the prefs bundle
 # stays fat arm64 + arm64e (see prefs/Makefile).
-override THEOS_PACKAGE_ARCH := iphoneos-arm64e
+PSN_PACKAGE_ARCH ?= iphoneos-arm64e
+override THEOS_PACKAGE_ARCH := $(PSN_PACKAGE_ARCH)
 
 include $(THEOS)/makefiles/common.mk
 

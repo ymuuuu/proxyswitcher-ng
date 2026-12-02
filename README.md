@@ -76,7 +76,18 @@ Or open this link on your device:
 <https://ymuu.me/repo>
 
 Works on rootless and roothide jailbreaks (Dopamine and similar), iOS 15 and up.
-After installing, respring when Sileo offers.
+Sileo picks the right build for your jailbreak on its own. After installing,
+respring when Sileo offers.
+
+Installing a `.deb` from GitHub Releases by hand? Each release has two:
+
+| Your jailbreak | File to install |
+|---|---|
+| Standard rootless (Dopamine, palera1n) | `..._iphoneos-arm64.deb` |
+| RootHide | `..._iphoneos-arm64e.deb` |
+
+Not sure which one you have? Run `dpkg --print-architecture` on the device and pick
+the file that ends with what it prints.
 
 ## How it works
 
@@ -143,12 +154,20 @@ the network.
 
 The arm64e preference bundle is built on a macOS GitHub Actions runner, since a
 correct arm64e ABI needs Apple's toolchain. Push a branch and the workflow builds
-and uploads the `.deb`. See `docs/CI-ARM64E-BUILD.md` for the details and the
+and uploads two `.deb` files, one per jailbreak type, with identical contents. See `docs/CI-ARM64E-BUILD.md` for the details and the
 potholes.
 
 > Note: I am no developer by any means, but I build tools to help me with my workflow, so why not share? :'D
 
 ## Changelog
+
+### Unreleased
+
+- **Fix: the tweak did not show up in Sileo on standard rootless Dopamine** (#20). Every
+  build since 0.1-dev.38 was labelled for RootHide only, so standard rootless jailbreaks
+  hid it, on every device. Each release now comes in two builds with the same contents,
+  one labelled for standard rootless and one for RootHide, and Sileo offers the one that
+  matches your jailbreak. Nothing changes for RootHide users.
 
 ### v0.3 (2026-11-03)
 
