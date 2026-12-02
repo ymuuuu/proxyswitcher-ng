@@ -168,6 +168,8 @@ potholes.
   hid it, on every device. Each release now comes in two builds with the same contents,
   one labelled for standard rootless and one for RootHide, and Sileo offers the one that
   matches your jailbreak. Nothing changes for RootHide users.
+- **The Settings icon now fills its space.** It used to carry a white border from the
+  logo's background; it is now cropped to the icon itself with transparent corners.
 
 ### v0.3 (2026-11-03)
 
