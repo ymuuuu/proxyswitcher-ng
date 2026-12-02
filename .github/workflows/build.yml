@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,7 +55,11 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $BASE" prefs/Resources/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" prefs/Resources/Info.plist
           make clean || true
-          make package FINALPACKAGE=1
+          # Same payload, two dpkg architecture tags (see Makefile, issue #20).
+          # The second run reuses the compiled objects and only repackages.
+          make package FINALPACKAGE=1 PSN_PACKAGE_ARCH=iphoneos-arm64e
+          make package FINALPACKAGE=1 PSN_PACKAGE_ARCH=iphoneos-arm64
+          ls -l packages/
 
       - name: Show built Mach-O arch (arm64e ABI sanity)
         run: |
@@ -73,6 +77,32 @@ jobs:
           case " $ARCHS " in *" arm64e "*) ;; *) echo "MISSING arm64e slice"; exit 1 ;; esac
           otool -hv "$BUNDLE_BIN" | grep -q '0x80000002\|USR00' || { echo "arm64e slice lacks ptrauth ABI (caps USR00)"; exit 1; }
           echo "OK: fat bundle with arm64 + arm64e (ptrauth) slices"
+
+      - name: Check both packages (dpkg arch tags, identical payload)
+        run: |
+          set -euo pipefail
+          # Regression gate for issue #20: one .deb per jailbreak flavour, each
+          # with the right Architecture field, and the same files in both.
+          ROOTLESS=$(ls packages/*_iphoneos-arm64.deb)
+          ROOTHIDE=$(ls packages/*_iphoneos-arm64e.deb)
+          [ "$(echo "$ROOTLESS" | wc -l)" -eq 1 ] || { echo "expected one iphoneos-arm64 deb"; exit 1; }
+          [ "$(echo "$ROOTHIDE" | wc -l)" -eq 1 ] || { echo "expected one iphoneos-arm64e deb"; exit 1; }
+          for pair in "$ROOTLESS:iphoneos-arm64" "$ROOTHIDE:iphoneos-arm64e"; do
+            DEB="${pair%%:*}"; WANT="${pair##*:}"
+            GOT="$(dpkg-deb -f "$DEB" Architecture)"
+            echo "$DEB: Architecture=$GOT"
+            [ "$GOT" = "$WANT" ] || { echo "wrong Architecture in $DEB: $GOT (want $WANT)"; exit 1; }
+          done
+          [ "$(dpkg-deb -f "$ROOTLESS" Version)" = "$(dpkg-deb -f "$ROOTHIDE" Version)" ] || { echo "version mismatch"; exit 1; }
+          payload() {
+            D=$(mktemp -d); dpkg-deb -x "$1" "$D"
+            (cd "$D" && find . -type f -print0 | sort -z | xargs -0 shasum -a 256)
+            rm -rf "$D"
+          }
+          diff <(payload "$ROOTLESS") <(payload "$ROOTHIDE") || { echo "payloads differ"; exit 1; }
+          diff <(dpkg-deb -I "$ROOTLESS" postinst) <(dpkg-deb -I "$ROOTHIDE" postinst)
+          diff <(dpkg-deb -I "$ROOTLESS" prerm) <(dpkg-deb -I "$ROOTHIDE" prerm)
+          echo "OK: arm64 + arm64e packages, identical payload and scripts"
 
       - name: Upload deb
         uses: actions/upload-artifact@v4
